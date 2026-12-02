@@ -12,10 +12,18 @@ type LandsIn struct {
 	FieldMap map[string]string `json:"field_map"`
 }
 
+type LandedQuestion struct {
+	Field      string `json:"field"`
+	QuestionID string `json:"question_id"`
+	Version    int    `json:"version"`
+}
+
 type LandedRecord struct {
-	Record string            `json:"record"`
-	Key    map[string]string `json:"key"`
-	Fields map[string]any    `json:"fields"`
+	Record    string            `json:"record"`
+	FormID    string            `json:"form_id"`
+	Key       map[string]string `json:"key"`
+	Fields    map[string]any    `json:"fields"`
+	Questions []LandedQuestion  `json:"questions"`
 }
 
 type LandingSource struct {
@@ -149,9 +157,11 @@ func (l LandsIn) Land(sources []LandingSource, context map[string]string) (Lande
 		return LandedRecord{}, fmt.Errorf("questions with no field in lands_in: %s", strings.Join(missing, ", "))
 	}
 	fields := make(map[string]any, len(sources))
+	asked := make(map[string]LandedQuestion, len(sources))
 	for _, s := range sources {
 		field, _ := l.fieldFor(s.Question.Prompt)
 		fields[field] = s.value()
+		asked[field] = LandedQuestion{Field: field, QuestionID: s.Question.ID, Version: s.Question.Version}
 	}
 	key := make(map[string]string, len(l.KeyedBy))
 	for _, part := range l.KeyedBy {
@@ -165,5 +175,14 @@ func (l LandsIn) Land(sources []LandingSource, context map[string]string) (Lande
 		}
 		return LandedRecord{}, fmt.Errorf("lands_in key part %q has no value", part)
 	}
-	return LandedRecord{Record: l.Record, Key: key, Fields: fields}, nil
+	return LandedRecord{Record: l.Record, FormID: context["form"], Key: key, Fields: fields, Questions: orderedByField(asked)}, nil
+}
+
+func orderedByField(asked map[string]LandedQuestion) []LandedQuestion {
+	out := make([]LandedQuestion, 0, len(asked))
+	for _, q := range asked {
+		out = append(out, q)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Field < out[j].Field })
+	return out
 }
