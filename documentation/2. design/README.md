@@ -46,6 +46,9 @@ and
 - [validators.md](validators.md) — what a question declares about the
   answers it accepts (required, number, date and selection bounds), why a
   bound is nullable, and how a submit is refused naming the question.
+- [landed-versions.md](landed-versions.md) — a landed record names its form
+  and, per answered question, the question's id and version (ISS-307), what a
+  superseded question lands as, and that a form with no landing is unchanged.
 - [todo_details/FMD-001.md](todo_details/FMD-001.md) — the decision record
   for the conversion onto the declared-domain format, including what the
   plan assumed that turned out not to be true.
