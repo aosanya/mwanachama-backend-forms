@@ -52,6 +52,19 @@ waiting list alone shows only open ones.
 No resolver, no caller, or a caller in no group: nothing reaches them
 through a group. The narrowing fails closed.
 
+A target names a group or one person, never both and never neither. A person
+target reaches that person whatever groups they are in, and no one else. It
+adds to any group targets of the same form: a person reached both ways is
+reached once, and the waiting list shows the form once, through the groups
+alone when there are any. `includes_descendants` does not apply to a person
+target and is cleared when one is added. The same person twice on one form is
+`ErrDuplicateTarget`. A person target writes no propagation row, because it
+names no group. A send by a person reached only through a person target is
+stamped with no group (`chapter_id` empty), and a person reached through a group
+too is stamped with that group as before. Who may aim a form at a person is the
+host's concern, not this module's. `ListMissed` does not list people aimed
+only by a person target.
+
 A form also reaches a caller who answered it through its public link and
 then claimed the token they answered under (F24): a respondent claimed by
 the caller was claimed through that form's link, or holds a declaration on

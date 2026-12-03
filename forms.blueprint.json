@@ -95,16 +95,17 @@
     },
     {
       "role": "target",
-      "description": "One group a member-audience instrument is aimed at. A public-audience one carries none.",
+      "description": "One group or one person a member-audience instrument is aimed at. A public-audience one carries none.",
       "fields": [
         {"name": "id", "type": "string", "description": "Storage key, opaque to callers.", "primary": true},
         {"name": "form_id", "type": "string", "description": "The instrument being aimed.", "required": true},
-        {"name": "chapter_id", "type": "string", "description": "The group it is aimed at.", "required": true},
-        {"name": "includes_descendants", "type": "bool", "description": "Whether it reaches the groups beneath that one too, or that one alone."},
+        {"name": "chapter_id", "type": "string", "description": "The group it is aimed at. Empty when it is aimed at one person."},
+        {"name": "person_id", "type": "string", "description": "The one person it is aimed at. Empty when it is aimed at a group."},
+        {"name": "includes_descendants", "type": "bool", "description": "Whether it reaches the groups beneath that one too, or that one alone. Never set on an aim at a person."},
         {"name": "created_at", "type": "timestamp", "description": "When the aim was set. Listings are ordered by it, because the storage key carries no order.", "immutable": true}
       ],
       "indexes": [
-        {"name": "form_chapter", "description": "Reads one instrument's aims, and refuses the same group twice.", "fields": ["form_id", "chapter_id"], "unique": true}
+        {"name": "form_chapter", "description": "Reads one instrument's aims, and refuses the same group or the same person twice.", "fields": ["form_id", "chapter_id", "person_id"], "unique": true}
       ]
     },
     {

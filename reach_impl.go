@@ -70,9 +70,28 @@ func (m *formManager) reaches(ctx context.Context, callerID string, f models.For
 			return nobody, err
 		}
 		group, err := m.standingGroup(ctx, callerID, f.ID, "")
-		return group != "", err
+		if err != nil || group != "" {
+			return group != "", err
+		}
+		return m.aimedAtPerson(ctx, callerID, f.ID)
 	}
-	return m.reachesThroughGroups(ctx, callerID, f.ID)
+	through, err := m.reachesThroughGroups(ctx, callerID, f.ID)
+	if err != nil || through {
+		return through, err
+	}
+	return m.aimedAtPerson(ctx, callerID, f.ID)
+}
+
+func (m *formManager) aimedAtPerson(ctx context.Context, personID, formID string) (bool, error) {
+	var held int64
+	err := m.q(ctx, roleTarget).Where("form_id = ? AND person_id = ?", formID, personID).Count(&held).Error
+	return held > 0, err
+}
+
+func (m *formManager) formsAimedAtPerson(ctx context.Context, personID string) ([]string, error) {
+	var ids []string
+	err := m.q(ctx, roleTarget).Where("person_id = ?", personID).Pluck("form_id", &ids).Error
+	return ids, err
 }
 
 func (m *formManager) reachesThroughGroups(ctx context.Context, callerID, formID string) (bool, error) {

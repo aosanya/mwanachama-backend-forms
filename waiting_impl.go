@@ -14,20 +14,34 @@ type Groups func(ctx context.Context, callerID string) ([]string, error)
 func (m *formManager) UseGroups(g Groups) { m.groups = g }
 
 func (m *formManager) ListWaiting(ctx context.Context, callerID string) ([]models.WaitingForm, error) {
-	if m.groups == nil || callerID == "" {
+	if callerID == "" {
 		return []models.WaitingForm{}, nil
 	}
-	groups, err := m.groups(ctx, callerID)
-	if err != nil {
-		return nil, fmt.Errorf("ListWaiting: %w", err)
-	}
-	if len(groups) == 0 {
-		return []models.WaitingForm{}, nil
+	var groups []string
+	if m.groups != nil {
+		held, err := m.groups(ctx, callerID)
+		if err != nil {
+			return nil, fmt.Errorf("ListWaiting: %w", err)
+		}
+		groups = held
 	}
 
-	reached, err := m.reachedThrough(ctx, groups)
+	reached := map[string][]string{}
+	if len(groups) > 0 {
+		through, err := m.reachedThrough(ctx, groups)
+		if err != nil {
+			return nil, fmt.Errorf("ListWaiting: %w", err)
+		}
+		reached = through
+	}
+	aimed, err := m.formsAimedAtPerson(ctx, callerID)
 	if err != nil {
 		return nil, fmt.Errorf("ListWaiting: %w", err)
+	}
+	for _, id := range aimed {
+		if _, through := reached[id]; !through {
+			reached[id] = []string{}
+		}
 	}
 	if len(reached) == 0 {
 		return []models.WaitingForm{}, nil
@@ -134,6 +148,9 @@ func (m *formManager) waitingRow(ctx context.Context, f models.Form, callerID st
 }
 
 func (m *formManager) groupsLeftToAnswerAs(ctx context.Context, formID string, groups, answeredAs []string) ([]string, error) {
+	if len(groups) == 0 {
+		return []string{}, nil
+	}
 	var targets []string
 	if err := m.q(ctx, roleTarget).Where("form_id = ? AND chapter_id IN ?", formID, groups).
 		Order("chapter_id").Pluck("chapter_id", &targets).Error; err != nil {

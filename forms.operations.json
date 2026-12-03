@@ -475,8 +475,8 @@
       "call": "AddTarget",
       "action": "forms.target.create",
       "status": 201,
-      "title": "Aim at a group",
-      "description": "Aim a draft member-audience instrument at its one group, optionally reaching the groups beneath it. An instrument is aimed at one group only, so a second aim is refused; a public instrument carries no aims.",
+      "title": "Aim at a group or a person",
+      "description": "Aim a draft member-audience instrument at a group, optionally reaching the groups beneath it, or at one person by person_id. A target names a group or a person, never both; the same group or person twice is refused; a person aim adds to any group aims and never reaches the groups beneath; a public instrument carries no aims.",
       "args": [
         {"from": "body", "whole": true},
         {"from": "path", "as": "form_id", "refers": "forms.form", "into": "FormID", "description": "The instrument being aimed."}
@@ -489,7 +489,7 @@
       "call": "ListTargets",
       "action": "forms.target.list",
       "title": "List aims",
-      "description": "Every group one instrument is aimed at, oldest aim first.",
+      "description": "Every group and person one instrument is aimed at, oldest aim first.",
       "args": [{"from": "path", "as": "form_id", "refers": "forms.form", "description": "The instrument whose aims to read."}],
       "returns": [{"body": true}]
     },

@@ -299,6 +299,9 @@ func (m *formManager) spreadToTargets(tx *gorm.DB, formID, now string) error {
 		return err
 	}
 	for _, t := range targets {
+		if t.ChapterID == "" {
+			continue
+		}
 		p := models.Propagation{
 			ID: newID(), FormID: formID, ChapterID: t.ChapterID,
 			State: models.PropagationTargeted, TargetedAt: now,

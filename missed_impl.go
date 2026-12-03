@@ -39,6 +39,9 @@ func (m *formManager) ListMissed(ctx context.Context, formID, periodKey string) 
 	out := []models.MissedMember{}
 	seen := map[string]bool{}
 	for _, t := range targets {
+		if t.ChapterID == "" {
+			continue
+		}
 		ids, err := m.members(ctx, t.ChapterID, t.IncludesDescendants)
 		if err != nil {
 			return nil, fmt.Errorf("ListMissed: %w", err)

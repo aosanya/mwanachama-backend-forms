@@ -20,7 +20,7 @@ func (m *formManager) standingGroup(ctx context.Context, callerID, formID, as st
 		return "", err
 	}
 	for _, t := range held {
-		if as != "" && t.ChapterID != as {
+		if t.ChapterID == "" || (as != "" && t.ChapterID != as) {
 			continue
 		}
 		in, err := m.standingAudience(ctx, callerID, t.ChapterID)

@@ -11,6 +11,12 @@ import (
 )
 
 func (m *formManager) AddTarget(ctx context.Context, t models.Target) (models.Target, error) {
+	if (t.ChapterID == "") == (t.PersonID == "") {
+		return models.Target{}, ErrInvalidTarget
+	}
+	if t.PersonID != "" {
+		t.IncludesDescendants = false
+	}
 	f, err := m.Get(ctx, t.FormID)
 	if err != nil {
 		if errors.Is(err, ErrFormNotFound) {
@@ -30,7 +36,7 @@ func (m *formManager) AddTarget(ctx context.Context, t models.Target) (models.Ta
 		return models.Target{}, fmt.Errorf("AddTarget: %w", err)
 	}
 	for _, h := range held {
-		if h.ChapterID == t.ChapterID {
+		if h.ChapterID == t.ChapterID && h.PersonID == t.PersonID {
 			return models.Target{}, ErrDuplicateTarget
 		}
 	}
@@ -88,18 +94,30 @@ func (m *formManager) aimedAt(ctx context.Context, formID, memberID string) (str
 		return "", err
 	}
 	if len(held) == 1 || m.groups == nil {
-		return held[0].ChapterID, nil
+		return firstGroupOf(held), nil
 	}
 	groups, err := m.groups(ctx, memberID)
 	if err != nil {
 		return "", err
 	}
 	for _, t := range held {
-		if slices.Contains(groups, t.ChapterID) {
+		if t.ChapterID != "" && slices.Contains(groups, t.ChapterID) {
 			return t.ChapterID, nil
 		}
 	}
-	return held[0].ChapterID, nil
+	if slices.ContainsFunc(held, func(t models.Target) bool { return t.PersonID == memberID }) {
+		return "", nil
+	}
+	return firstGroupOf(held), nil
+}
+
+func firstGroupOf(held []models.Target) string {
+	for _, t := range held {
+		if t.ChapterID != "" {
+			return t.ChapterID
+		}
+	}
+	return ""
 }
 
 func (m *formManager) answeringAs(ctx context.Context, formID, memberID, as string) (string, error) {
@@ -114,7 +132,7 @@ func (m *formManager) answeringAs(ctx context.Context, formID, memberID, as stri
 	if err != nil {
 		return "", fmt.Errorf("SubmitAnswers: %w", err)
 	}
-	aimed := slices.ContainsFunc(held, func(t models.Target) bool { return t.ChapterID == as })
+	aimed := slices.ContainsFunc(held, func(t models.Target) bool { return t.ChapterID != "" && t.ChapterID == as })
 	if !aimed {
 		return "", fmt.Errorf("%w: the form was not sent to group %q", ErrInvalidAnswer, as)
 	}
